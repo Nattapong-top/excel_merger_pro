@@ -5,7 +5,7 @@ from typing import List, Any, Iterator
 # หรือถ้าป๋ายอมให้ App รู้จัก Pandas ได้ (เพื่อความง่าย) ก็ import pandas มาใส่ type hint ได้ครับ
 
 from src.domain.value_objects import FilePath, SheetName
-from src.domain.processing_options import ProgressState
+from src.domain.processing_options import ProgressState, LookupConfig
 
 class ILogger(ABC):
     @abstractmethod
@@ -110,4 +110,18 @@ class IDataProcessor(ABC):
         Returns:
             ชื่อ processor เช่น "GroupByProcessor", "DuplicateRemover"
         """
+        pass
+
+
+class ILookupService(ABC):
+    """Interface for VLOOKUP/XLOOKUP operations."""
+
+    @abstractmethod
+    def build_lookup_index(self, lookup_df: Any, key_columns: tuple) -> dict:
+        """Build hash index: key_value → row_dict"""
+        pass
+
+    @abstractmethod
+    def lookup(self, main_df: Any, lookup_df: Any, config: LookupConfig) -> Any:
+        """Perform lookup and return enriched DataFrame"""
         pass

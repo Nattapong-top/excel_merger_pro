@@ -118,6 +118,34 @@ class ColumnSelectionConfig:
 
 
 @dataclass(frozen=True)
+class LookupConfig:
+    """
+    Configuration for VLOOKUP/XLOOKUP operation.
+    
+    Validates:
+    - lookup_key_columns cannot be empty
+    - lookup_table_key_columns cannot be empty
+    - lookup_key_columns and lookup_table_key_columns must have same length
+    - return_columns cannot be empty
+    """
+    lookup_key_columns: tuple        # columns from main file used as key
+    lookup_table_key_columns: tuple  # matching columns from lookup table
+    return_columns: tuple            # columns to bring from lookup table
+    not_found_value: Optional[str] = None      # value when key not found (None = NaN)
+    output_column_names: Optional[Dict[str, str]] = None  # optional rename: {original: new_name}
+
+    def __post_init__(self):
+        if not self.lookup_key_columns:
+            raise ValueError("lookup_key_columns cannot be empty")
+        if not self.lookup_table_key_columns:
+            raise ValueError("lookup_table_key_columns cannot be empty")
+        if len(self.lookup_key_columns) != len(self.lookup_table_key_columns):
+            raise ValueError("lookup_key_columns and lookup_table_key_columns must have same length")
+        if not self.return_columns:
+            raise ValueError("return_columns cannot be empty")
+
+
+@dataclass(frozen=True)
 class ProgressState:
     """
     Immutable snapshot of merge operation progress.

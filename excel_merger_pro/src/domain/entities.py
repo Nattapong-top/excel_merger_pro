@@ -2,6 +2,7 @@
 from typing import List
 from dataclasses import dataclass, field
 from src.domain.value_objects import FilePath, SheetName
+from src.domain.processing_options import LookupConfig
 
 @dataclass
 class SourceFile:
@@ -28,3 +29,11 @@ class SourceFile:
     def requires_chunking(self, threshold_mb: int = 100) -> bool:
         """Determine if file should be read in chunks"""
         return self.file_size_bytes > (threshold_mb * 1024 * 1024)
+
+
+@dataclass
+class LookupTable:
+    """Entity representing a lookup table file with its configuration."""
+    path: FilePath
+    sheet_name: SheetName
+    config: LookupConfig

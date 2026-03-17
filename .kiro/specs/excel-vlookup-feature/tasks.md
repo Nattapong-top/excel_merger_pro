@@ -4,7 +4,7 @@
 
 ---
 
-- [ ] 1. Domain Layer - LookupConfig Value Object
+- [-] 1. Domain Layer - LookupConfig Value Object
   - [ ] 1.1 สร้าง `LookupConfig` dataclass ใน `src/domain/processing_options.py`
     - fields: `lookup_key_columns` (tuple), `return_columns` (tuple), `not_found_value` (str|None), `output_column_names` (dict optional)
   - [ ] 1.2 เพิ่ม validation: lookup_key_columns ต้องไม่ว่าง, return_columns ต้องไม่ว่าง
