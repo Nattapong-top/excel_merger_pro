@@ -127,6 +127,9 @@ class MainWindow(ctk.CTk):
         self.btn_merge = ctk.CTkButton(self.btn_frame, text="MERGE", height=60, fg_color="#2CC985", hover_color="#FF0000", font=ctk.CTkFont(size=16, weight="bold"), command=self.merge_action)
         self.btn_merge.pack(side="bottom", fill="x", pady=(10, 0))
 
+        self.btn_vlookup = ctk.CTkButton(self.btn_frame, text="VLOOKUP", height=45, fg_color="#7B2FBE", hover_color="#5a1f8a", font=ctk.CTkFont(size=14, weight="bold"), command=self.vlookup_action)
+        self.btn_vlookup.pack(side="bottom", fill="x", pady=(0, 6))
+
         self.btn_open_folder = ctk.CTkButton(self.btn_frame, text="Open Folder", fg_color="#3B8ED0", command=self.open_folder_action)
         self.btn_open_folder.pack(side="bottom", fill="x", pady=(0, 10)) 
         self.btn_open_folder.configure(state="disabled")
@@ -434,6 +437,103 @@ class MainWindow(ctk.CTk):
                     ))
 
         threading.Thread(target=run, daemon=True).start()
+
+    def vlookup_action(self):
+        """เปิด LookupDialog และทำ VLOOKUP ใน background thread"""
+        t = self.texts[self.lang_code]
+        if not self.source_files:
+            messagebox.showwarning("Warning", t["msg_no_file"])
+            return
+
+        # อ่าน columns จากไฟล์แรก
+        available_columns = []
+        main_df = None
+        try:
+            first_file = self.source_files[0]
+            if first_file.selected_sheets:
+                reader = self._ensure_reader_initialized()
+                main_df = reader.read_sheet(first_file.path, first_file.selected_sheets[0])
+                available_columns = list(main_df.columns)
+        except Exception as e:
+            messagebox.showerror("Error", f"ไม่สามารถอ่านไฟล์หลักได้:\n{e}")
+            return
+
+        # เปิด LookupDialog
+        from src.ui.lookup_dialog import LookupDialog
+        dialog = LookupDialog(self, main_columns=available_columns, lang_code=self.lang_code)
+        self.wait_window(dialog)
+
+        config = dialog.get_result()
+        if config is None:
+            return  # ผู้ใช้กด Cancel
+
+        lookup_file_path = dialog.get_lookup_file_path()
+        lookup_sheet = dialog.get_lookup_sheet()
+
+        if not lookup_file_path or not lookup_sheet:
+            messagebox.showwarning("Warning", "กรุณาเลือกไฟล์และ sheet ของ Lookup Table")
+            return
+
+        # เลือกที่บันทึกไฟล์
+        from datetime import datetime
+        import os
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M")
+        default_name = f"vlookup_result_{timestamp}.xlsx"
+        save_path = filedialog.asksaveasfilename(
+            defaultextension=".xlsx",
+            filetypes=[("Excel Files", "*.xlsx")],
+            initialfile=default_name
+        )
+        if not save_path:
+            return
+
+        # เตรียม UI
+        self.btn_vlookup.configure(state="disabled", text="กำลัง VLOOKUP...")
+        self.status_label.configure(text="กำลังทำ VLOOKUP...")
+
+        def run():
+            try:
+                from src.infrastructure.excel_reader import PandasSheetReader
+                from src.application.services.lookup_service import LookupService
+                from src.domain.value_objects import FilePath, SheetName
+
+                reader = PandasSheetReader()
+                lookup_df = reader.read_sheet(FilePath(lookup_file_path), SheetName(lookup_sheet))
+
+                svc = LookupService(logger=self.dummy_logger)
+                result_df = svc.lookup(main_df, lookup_df, config)
+
+                # คำนวณสถิติ
+                total = len(result_df)
+                # ตรวจสอบแถวที่ match โดยดูจาก return column แรก
+                first_return = config.output_column_names.get(config.return_columns[0], config.return_columns[0]) \
+                    if config.output_column_names else config.return_columns[0]
+                import pandas as pd
+                found = int(result_df[first_return].notna().sum()) if first_return in result_df.columns else 0
+                pct = (found / total * 100) if total > 0 else 0
+                stats_msg = f"พบ {found}/{total} แถว ({pct:.1f}% match)"
+
+                result_df.to_excel(save_path, index=False)
+                self.after(0, lambda: self._finish_vlookup_success(save_path, stats_msg))
+            except Exception as e:
+                err = str(e)
+                self.after(0, lambda: self._finish_vlookup_error(err))
+
+        threading.Thread(target=run, daemon=True).start()
+
+    def _finish_vlookup_success(self, save_path: str, stats_msg: str):
+        import os
+        self.btn_vlookup.configure(state="normal", text="VLOOKUP")
+        self.last_save_path = save_path
+        self.btn_open_folder.configure(state="normal")
+        self.status_label.configure(text=f"VLOOKUP เสร็จ: {stats_msg}")
+        messagebox.showinfo("VLOOKUP สำเร็จ",
+                            f"บันทึกที่: {os.path.basename(save_path)}\n\n{stats_msg}")
+
+    def _finish_vlookup_error(self, error_msg: str):
+        self.btn_vlookup.configure(state="normal", text="VLOOKUP")
+        self.status_label.configure(text=f"VLOOKUP Error: {error_msg}")
+        messagebox.showerror("VLOOKUP ผิดพลาด", error_msg)
 
     def _finish_merge_success(self, save_path, progress_dialog):
         """Handle successful merge completion"""
