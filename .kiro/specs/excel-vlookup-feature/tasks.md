@@ -4,7 +4,7 @@
 
 ---
 
-- [-] 1. Domain Layer - LookupConfig Value Object
+- [x] 1. Domain Layer - LookupConfig Value Object
   - [ ] 1.1 สร้าง `LookupConfig` dataclass ใน `src/domain/processing_options.py`
     - fields: `lookup_key_columns` (tuple), `return_columns` (tuple), `not_found_value` (str|None), `output_column_names` (dict optional)
   - [ ] 1.2 เพิ่ม validation: lookup_key_columns ต้องไม่ว่าง, return_columns ต้องไม่ว่าง
@@ -72,7 +72,7 @@
   - [ ] 8.4 Test: ไฟล์ขนาดใหญ่ (10,000+ rows) ต้องเสร็จภายใน 5 วินาที
   - [ ] 8.5 Test: ไฟล์ที่มี key ซ้ำใน lookup table
 
-- [ ] 9. Build & Release
-  - [ ] 9.1 อัปเดต version ใน `build.py` (เพิ่ม minor version)
-  - [ ] 9.2 Build .exe ใหม่
+- [-] 9. Build & Release
+  - [x] 9.1 อัปเดต version ใน `build.py` (เพิ่ม minor version)
+  - [x] 9.2 Build .exe ใหม่
   - [ ] 9.3 ทดสอบ .exe กับไฟล์จริง
